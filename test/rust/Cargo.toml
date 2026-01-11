@@ -1,0 +1,12 @@
+[package]
+name = "rust_test"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+libloading = "0.9.0"
+prost = "0.14.3"
+prost-types = "0.14.3"
+
+[build-dependencies]
+prost-build = "0.14.3"

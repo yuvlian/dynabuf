@@ -1,0 +1,10 @@
+*.o
+*.exe
+*.dll
+*.obj
+*.lock
+test.c
+test.h
+test.rs
+bindings.rs
+**/target
