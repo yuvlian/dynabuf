@@ -10,7 +10,8 @@ typedef enum {
     TOK_EOF, TOK_IDENTIFIER, TOK_NUMBER, TOK_STRING,
     TOK_LBRACE, TOK_RBRACE, TOK_LBRACKET, TOK_RBRACKET,
     TOK_SEMI, TOK_EQ, TOK_SYNTAX, TOK_PACKAGE, TOK_MESSAGE,
-    TOK_ENUM, TOK_REPEATED, TOK_RESERVED
+    TOK_ENUM, TOK_REPEATED, TOK_RESERVED, TOK_MAP,
+    TOK_LANGLE, TOK_RANGLE, TOK_COMMA
 } TokenType;
 
 typedef struct {
@@ -72,6 +73,7 @@ TokenType next_token(Lexer* lex) {
         if (strcmp(lex->current_token_text, "enum") == 0) return TOK_ENUM;
         if (strcmp(lex->current_token_text, "repeated") == 0) return TOK_REPEATED;
         if (strcmp(lex->current_token_text, "reserved") == 0) return TOK_RESERVED;
+        if (strcmp(lex->current_token_text, "map") == 0) return TOK_MAP;
         return TOK_IDENTIFIER;
     }
 
@@ -107,6 +109,9 @@ TokenType next_token(Lexer* lex) {
         case '=': return TOK_EQ;
         case '[': return TOK_LBRACKET;
         case ']': return TOK_RBRACKET;
+        case '<': return TOK_LANGLE;
+        case '>': return TOK_RANGLE;
+        case ',': return TOK_COMMA;
     }
     
     return TOK_EOF;
@@ -163,15 +168,55 @@ void parse_proto(Lexer* lex, ProtoDefinition* def) {
                     t = next_token(lex);
                 } 
                 
-                char type_name[MAX_NAME];
-                strcpy(type_name, lex->current_token_text);
-                f->type = parse_type(type_name);
-                if (f->type == TYPE_MESSAGE) {
-                   strcpy(f->type_name, type_name);
+                if (t == TOK_MAP) {
+                    f->repeated = true;
+                    f->type = TYPE_MESSAGE;
+                    
+                    next_token(lex); // <
+                    next_token(lex); // key_type
+                    char key_type[MAX_NAME];
+                    strcpy(key_type, lex->current_token_text);
+                    
+                    next_token(lex); // ,
+                    next_token(lex); // value_type
+                    char value_type[MAX_NAME];
+                    strcpy(value_type, lex->current_token_text);
+                    
+                    next_token(lex); // >
+                    next_token(lex); // field_name
+                    strcpy(f->name, lex->current_token_text);
+                    
+                    // Synthetic MapEntry message
+                    Message* entry = &def->messages[def->message_count++];
+                    snprintf(entry->name, MAX_NAME, "%s_%s_Entry", msg->name, f->name);
+                    strcpy(f->type_name, entry->name);
+                    
+                    // f1: key
+                    Field* kf = &entry->fields[entry->field_count++];
+                    kf->repeated = false;
+                    kf->number = 1;
+                    strcpy(kf->name, "key");
+                    kf->type = parse_type(key_type);
+                    if (kf->type == TYPE_MESSAGE) strcpy(kf->type_name, key_type);
+                    
+                    // f2: value
+                    Field* vf = &entry->fields[entry->field_count++];
+                    vf->repeated = false;
+                    vf->number = 2;
+                    strcpy(vf->name, "value");
+                    vf->type = parse_type(value_type);
+                    if (vf->type == TYPE_MESSAGE) strcpy(vf->type_name, value_type);
+                } else {
+                    char type_name[MAX_NAME];
+                    strcpy(type_name, lex->current_token_text);
+                    f->type = parse_type(type_name);
+                    if (f->type == TYPE_MESSAGE) {
+                       strcpy(f->type_name, type_name);
+                    }
+                    
+                    next_token(lex); // field_name
+                    strcpy(f->name, lex->current_token_text);
                 }
-                
-                next_token(lex); // field_name
-                strcpy(f->name, lex->current_token_text);
                 
                 next_token(lex); // =
                 next_token(lex); // field_num

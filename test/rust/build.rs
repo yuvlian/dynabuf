@@ -1,3 +1,3 @@
 fn main() {
-    prost_build::compile_protos(&["../test.proto"], &["../"]).unwrap();
+    prost_build::compile_protos(&["../example.proto"], &["../"]).unwrap();
 }

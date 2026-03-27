@@ -1,5 +1,5 @@
 syntax = "proto3";
-package test;
+package example;
 
 enum TestEnum {
   ZERO = 0;
@@ -7,7 +7,7 @@ enum TestEnum {
   TWO = 2;
 }
 
-message TestAllTypes {
+message Data {
     // Varint
     int32 single_int32 = 1;
     int64 single_int64 = 2;
@@ -26,7 +26,7 @@ message TestAllTypes {
     // Length Delimited
     string single_string = 12;
     bytes single_bytes = 13;
-    NestedMessage single_message = 14;
+    Item single_message = 14;
 
     // I32
     fixed32 single_fixed32 = 15;
@@ -39,9 +39,16 @@ message TestAllTypes {
 
     // Repeated Not Packed (String/Message)
     repeated string repeated_string = 20;
-    repeated NestedMessage repeated_message = 21;
+    repeated Item repeated_message = 21;
+
+    // Maps
+    map<string, int32> map_string_int32 = 22;
+    map<int32, Item> map_int32_message = 23;
+
+    repeated bool repeated_bool = 24;
+    repeated TestEnum repeated_enum = 25;
 }
 
-message NestedMessage {
+message Item {
     int32 a = 1;
 }
